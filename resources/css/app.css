@@ -213,6 +213,16 @@ body {
     padding-right: 12px;
 }
 
+.btn--icon-only {
+    padding: 12px;
+}
+
+.btn:disabled {
+    opacity: 0.36;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
 .btn__icon {
     width: 18px;
     height: 18px;
@@ -360,11 +370,140 @@ body {
     }
 }
 
-/* Event Section */
+/* Event Section — GSAP Swipe Slider */
+.slider-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--space-3);
+}
+
+.slider-counter {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--bilbao);
+}
+
+.slider-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.event-slider-viewport {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+}
+
+.event-slider-viewport.is-dragging {
+    cursor: grabbing;
+}
+
+.event-slider-track {
+    display: flex;
+    width: 100%;
+    will-change: transform;
+}
+
+.event-slide {
+    position: relative;
+    flex: 0 0 100%;
+    width: 100%;
+    min-height: 440px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+.event-slide--light {
+    padding: var(--space-3) 0;
+}
+
+.event-slide--aerial {
+    padding: var(--space-4) var(--space-3);
+    background-color: var(--ink);
+    color: var(--canvas);
+    border: 1px solid var(--hairline);
+}
+
+@media (min-width: 1024px) {
+    .event-slide--aerial {
+        padding: var(--space-5) var(--space-4);
+    }
+}
+
+.event-slide__bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 42%;
+    will-change: transform;
+    pointer-events: none;
+}
+
+.event-slide__scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        115deg,
+        rgba(22, 30, 20, 0.84) 0%,
+        rgba(22, 30, 20, 0.58) 52%,
+        rgba(70, 129, 41, 0.34) 100%
+    );
+    pointer-events: none;
+}
+
+.event-slide__content {
+    position: relative;
+    z-index: 2;
+}
+
+.event-slide--aerial .heading-title {
+    color: var(--canvas);
+}
+
+.event-slide--aerial .body-copy {
+    color: rgba(243, 239, 234, 0.9);
+}
+
+.event-slide--aerial .spec-list {
+    border-top-color: rgba(243, 239, 234, 0.24);
+}
+
+.event-slide--aerial .spec-row {
+    border-bottom-color: rgba(243, 239, 234, 0.24);
+}
+
+.event-slide--aerial .spec-row dt {
+    color: var(--spring-lime);
+}
+
+.event-slide--aerial .spec-row dd {
+    color: var(--canvas);
+}
+
 .event-body {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
+}
+
+/* GSAP SplitText Responsive Line Splits */
+.js-split-scroll {
+    opacity: 0;
+    will-change: transform;
+}
+
+.js-split-scroll *,
+.js-split-slide2 * {
+    will-change: transform;
 }
 
 .spec-list {
@@ -425,6 +564,7 @@ body {
     overflow: hidden;
     border: 1px solid var(--hairline);
     background-color: var(--surface);
+    will-change: transform, clip-path, opacity;
 }
 
 .map-canvas {

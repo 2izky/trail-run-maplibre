@@ -1,7 +1,9 @@
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
+gsap.registerPlugin(ScrollTrigger);
 maplibregl.config.WORKER_URL = maplibreWorkerUrl;
 
 /**
@@ -241,9 +243,9 @@ export function initMerapiMap() {
         container: mapContainer,
         style: mapStyle,
         center: routeData.center,
-        zoom: routeData.zoom,
-        pitch: routeData.pitch,
-        bearing: routeData.bearing,
+        zoom: routeData.zoom - 1.25,
+        pitch: 16,
+        bearing: routeData.bearing - 28,
         maxPitch: 75,
         antialias: true,
     });
@@ -256,6 +258,7 @@ export function initMerapiMap() {
     let isStyleReady = false;
     let pendingAutoPlay = false;
     let hasAutoPlayed = false;
+    let userTookControl = false;
     let is3D = true;
 
     const setReplayButtonLabel = (label) => {
@@ -323,6 +326,7 @@ export function initMerapiMap() {
         const cp = checkpoints[index];
         if (!cp) return;
 
+        userTookControl = true;
         stopRouteAnimation();
         setActiveCheckpointUI(index);
         updateProgressVisuals(cp.progress);
@@ -603,6 +607,7 @@ export function initMerapiMap() {
 
     // Cancel camera animation cleanly if user drags or zooms manually
     const cancelOnUserInteract = () => {
+        userTookControl = true;
         if (routeTween && routeTween.isActive()) {
             stopRouteAnimation();
         }
@@ -611,22 +616,91 @@ export function initMerapiMap() {
     map.on('wheel', cancelOnUserInteract);
     map.on('touchstart', cancelOnUserInteract);
 
-    // Reliable IntersectionObserver: auto-plays the 10K GSAP flyover as soon as #map enters view
+    // Seamless Dynamic Morphing Transition on Scroll (Clip-Path + Scale + 3D Camera Tilt-Up)
     const mapSection = document.getElementById('map');
-    if (mapSection && 'IntersectionObserver' in window) {
-        const observer = new IntersectionObserver(
-            (entries) => {
-                entries.forEach((entry) => {
-                    if (entry.isIntersecting && !hasAutoPlayed) {
+    const mapMorphStage = document.querySelector('.js-map-morph');
+    const mapHead = document.querySelector('.js-map-head');
+    const mapPanel = document.querySelector('.js-map-panel');
+    const mapHud = document.querySelector('.js-map-hud');
+
+    if (mapSection && mapMorphStage) {
+        const morphTl = gsap.timeline({
+            scrollTrigger: {
+                trigger: mapSection,
+                start: 'top 92%',
+                end: 'top 18%',
+                scrub: 0.85,
+                onUpdate: (self) => {
+                    // Continuously morph MapLibre 3D camera from aerial 2D-ish overview into 3D mountain relief
+                    if (isStyleReady && !userTookControl && !hasAutoPlayed) {
+                        const p = self.progress;
+                        const eased = 1 - Math.pow(1 - p, 2.2);
+                        const targetZoom = routeData.zoom - 1.25 + eased * 1.25;
+                        const targetPitch = is3D ? 16 + eased * (routeData.pitch - 16) : 0;
+                        const targetBearing = is3D ? routeData.bearing - 28 + eased * 28 : 0;
+
+                        map.jumpTo({
+                            center: routeData.center,
+                            zoom: targetZoom,
+                            pitch: targetPitch,
+                            bearing: targetBearing,
+                        });
+                    }
+
+                    // Seamlessly hand off into 10K route playback once morph completes
+                    if (self.progress >= 0.9 && !hasAutoPlayed && !userTookControl) {
                         hasAutoPlayed = true;
                         playRouteAnimation();
-                        observer.disconnect();
                     }
-                });
+                },
             },
-            { threshold: 0.3 }
+        });
+
+        morphTl.fromTo(
+            mapMorphStage,
+            {
+                clipPath: 'inset(9% 11% 9% 11% round 56px)',
+                scale: 0.92,
+                y: 48,
+                opacity: 0.72,
+            },
+            {
+                clipPath: 'inset(0% 0% 0% 0% round 12px)',
+                scale: 1,
+                y: 0,
+                opacity: 1,
+                ease: 'none',
+                duration: 1,
+            },
+            0
         );
-        observer.observe(mapSection);
+
+        if (mapHead) {
+            morphTl.fromTo(
+                mapHead,
+                { y: 28, opacity: 0 },
+                { y: 0, opacity: 1, ease: 'none', duration: 0.55 },
+                0
+            );
+        }
+
+        if (mapPanel) {
+            morphTl.fromTo(
+                mapPanel,
+                { y: 44, opacity: 0 },
+                { y: 0, opacity: 1, ease: 'none', duration: 0.75 },
+                0.22
+            );
+        }
+
+        if (mapHud) {
+            morphTl.fromTo(
+                mapHud,
+                { y: 16, opacity: 0 },
+                { y: 0, opacity: 1, ease: 'none', duration: 0.4 },
+                0.55
+            );
+        }
     }
 
     // Clicking "Lihat Peta" CTA triggers route animation right after scrolling into view
@@ -663,6 +737,7 @@ export function initMerapiMap() {
     // Replay / Pause button
     if (btnReplay) {
         btnReplay.addEventListener('click', () => {
+            userTookControl = true;
             hasAutoPlayed = true;
             playRouteAnimation();
         });
@@ -671,6 +746,7 @@ export function initMerapiMap() {
     // 3D / 2D pitch toggle
     if (btnTogglePitch) {
         btnTogglePitch.addEventListener('click', () => {
+            userTookControl = true;
             is3D = !is3D;
             btnTogglePitch.dataset.mode = is3D ? '3d' : '2d';
             btnTogglePitch.querySelector('span').textContent = is3D ? '3D' : '2D';
@@ -691,6 +767,7 @@ export function initMerapiMap() {
     // Reset camera view
     if (btnReset) {
         btnReset.addEventListener('click', () => {
+            userTookControl = true;
             stopRouteAnimation();
             updateProgressVisuals(1);
             setActiveCheckpointUI(checkpoints.length - 1);

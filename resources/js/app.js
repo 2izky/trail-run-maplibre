@@ -1,8 +1,207 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Observer } from 'gsap/Observer';
+import { SplitText } from 'gsap/SplitText';
 import { initMerapiMap } from './trail-map';
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, Observer, SplitText);
+
+function initEventLineSplits() {
+    const scrollSplitTargets = gsap.utils.toArray('.js-split-scroll');
+    const slide2SplitTargets = gsap.utils.toArray('.js-split-slide2');
+    const slide2Instances = [];
+
+    document.fonts.ready.then(() => {
+        if (scrollSplitTargets.length) {
+            gsap.set(scrollSplitTargets, { opacity: 1 });
+
+            scrollSplitTargets.forEach((text) => {
+                SplitText.create(text, {
+                    type: 'words,lines',
+                    mask: 'lines',
+                    linesClass: 'line',
+                    autoSplit: true,
+                    onSplit: (instance) => {
+                        return gsap.from(instance.lines, {
+                            yPercent: 120,
+                            stagger: 0.1,
+                            ease: 'none',
+                            scrollTrigger: {
+                                trigger: text,
+                                scrub: true,
+                                start: 'clamp(top 86%)',
+                                end: 'clamp(bottom 54%)',
+                            },
+                        });
+                    },
+                });
+            });
+        }
+
+        slide2SplitTargets.forEach((text) => {
+            const inst = SplitText.create(text, {
+                type: 'words,lines',
+                mask: 'lines',
+                linesClass: 'line',
+                autoSplit: true,
+            });
+            slide2Instances.push(inst);
+        });
+
+        ScrollTrigger.refresh();
+    });
+
+    return () => {
+        slide2Instances.forEach((inst) => {
+            if (inst.lines && inst.lines.length) {
+                gsap.fromTo(
+                    inst.lines,
+                    { yPercent: 120 },
+                    {
+                        yPercent: 0,
+                        duration: 0.72,
+                        stagger: 0.08,
+                        ease: 'power3.out',
+                        overwrite: 'auto',
+                    }
+                );
+            }
+        });
+    };
+}
+
+function initEventSwipeSlider(onEnterSlide2) {
+    const viewport = document.getElementById('event-slider');
+    const track = document.getElementById('event-slider-track');
+    const prevBtn = document.getElementById('event-prev');
+    const nextBtn = document.getElementById('event-next');
+    const counter = document.getElementById('event-slide-counter');
+
+    if (!viewport || !track) return;
+
+    const slides = Array.from(track.querySelectorAll('.event-slide'));
+    const slideBg = viewport.querySelector('.js-slide-bg');
+    const total = slides.length;
+    if (total < 2) return;
+
+    let currentIndex = 0;
+    let dragDeltaX = 0;
+    let isDragging = false;
+
+    const getWidth = () => viewport.getBoundingClientRect().width || 1;
+
+    const updateUI = () => {
+        if (counter) {
+            counter.textContent = `0${currentIndex + 1} / 0${total}`;
+        }
+        if (prevBtn) prevBtn.disabled = currentIndex === 0;
+        if (nextBtn) nextBtn.disabled = currentIndex === total - 1;
+    };
+
+    const goToSlide = (targetIndex, immediate = false) => {
+        const clamped = Math.max(0, Math.min(total - 1, targetIndex));
+        const changedToSlide2 = clamped === 1 && currentIndex !== 1;
+        currentIndex = clamped;
+        const targetX = -currentIndex * getWidth();
+
+        updateUI();
+
+        if (immediate) {
+            gsap.set(track, { x: targetX });
+            if (slideBg) {
+                gsap.set(slideBg, { scale: currentIndex === 1 ? 1 : 1.1, xPercent: currentIndex === 1 ? 0 : -6 });
+            }
+            return;
+        }
+
+        gsap.to(track, {
+            x: targetX,
+            duration: 0.72,
+            ease: 'power3.out',
+            overwrite: 'auto',
+        });
+
+        if (slideBg) {
+            gsap.to(slideBg, {
+                scale: currentIndex === 1 ? 1 : 1.1,
+                xPercent: currentIndex === 1 ? 0 : -6,
+                duration: 0.9,
+                ease: 'power3.out',
+                overwrite: 'auto',
+            });
+        }
+
+        if (changedToSlide2 && typeof onEnterSlide2 === 'function') {
+            onEnterSlide2();
+        }
+    };
+
+    // Initial state
+    goToSlide(0, true);
+
+    if (prevBtn) {
+        prevBtn.addEventListener('click', () => goToSlide(currentIndex - 1));
+    }
+    if (nextBtn) {
+        nextBtn.addEventListener('click', () => goToSlide(currentIndex + 1));
+    }
+
+    // GSAP Observer for tactile touch & mouse horizontal swipe
+    Observer.create({
+        target: viewport,
+        type: 'touch,pointer',
+        lockAxis: true,
+        tolerance: 8,
+        onPress: () => {
+            isDragging = true;
+            dragDeltaX = 0;
+            viewport.classList.add('is-dragging');
+            gsap.killTweensOf(track);
+        },
+        onDrag: (self) => {
+            if (!isDragging) return;
+            if (Math.abs(self.deltaY) > Math.abs(self.deltaX) && Math.abs(dragDeltaX) < 10) {
+                return;
+            }
+
+            dragDeltaX += self.deltaX;
+            const width = getWidth();
+            const base = -currentIndex * width;
+
+            const atStartEdge = currentIndex === 0 && dragDeltaX > 0;
+            const atEndEdge = currentIndex === total - 1 && dragDeltaX < 0;
+            const effectiveDelta = atStartEdge || atEndEdge ? dragDeltaX * 0.22 : dragDeltaX;
+
+            gsap.set(track, { x: base + effectiveDelta });
+
+            if (slideBg) {
+                const progress = Math.max(0, Math.min(1, (-base - effectiveDelta) / width));
+                gsap.set(slideBg, {
+                    scale: 1.1 - progress * 0.1,
+                    xPercent: -6 + progress * 6,
+                });
+            }
+        },
+        onRelease: () => {
+            if (!isDragging) return;
+            isDragging = false;
+            viewport.classList.remove('is-dragging');
+
+            const threshold = Math.min(110, getWidth() * 0.16);
+            if (dragDeltaX < -threshold && currentIndex < total - 1) {
+                goToSlide(currentIndex + 1);
+            } else if (dragDeltaX > threshold && currentIndex > 0) {
+                goToSlide(currentIndex - 1);
+            } else {
+                goToSlide(currentIndex);
+            }
+            dragDeltaX = 0;
+        },
+    });
+
+    // Keep slide alignment crisp on window resize
+    window.addEventListener('resize', () => goToSlide(currentIndex, true));
+}
 
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Hero entrance choreography (clean Swiss motion)
@@ -36,7 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
             '-=0.72'
         );
 
-    // 2. Scroll reveals for subsequent bands
+    // 2. Scroll reveals for standard bands
     gsap.utils.toArray('.js-scroll-reveal').forEach((el) => {
         gsap.from(el, {
             y: 24,
@@ -62,6 +261,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 4. Initialize MapLibre GL 3D Trail Map
+    // 4. Initialize Responsive SplitText Line Splits on Scroll + Slide 2 trigger
+    const replaySlide2Split = initEventLineSplits();
+
+    // 5. Initialize About Event GSAP Swipe Slider
+    initEventSwipeSlider(replaySlide2Split);
+
+    // 6. Initialize MapLibre GL 3D Trail Map + Scroll Dynamic Morphing
     initMerapiMap();
 });

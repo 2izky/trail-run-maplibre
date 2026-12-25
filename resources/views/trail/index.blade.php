@@ -67,40 +67,106 @@
         </div>
     </section>
 
-    {{-- EVENT INTRO: Golden Ratio 38.2% / 61.8% --}}
+    {{-- EVENT INTRO: GSAP Swipe Slider (2 Slides, Slide 2 with Aerial Background) --}}
     <section id="event" class="section-band section-event">
-        <div class="container-golden grid-golden-reverse">
-            <div class="js-scroll-reveal">
-                <h2 class="heading-title">Tentang Event</h2>
+        <div class="container-golden">
+            <div class="slider-toolbar js-scroll-reveal">
+                <span id="event-slide-counter" class="slider-counter">01 / 02</span>
+
+                <div class="slider-actions">
+                    <button type="button" id="event-prev" class="btn btn--outline btn--icon-only" aria-label="Slide sebelumnya" disabled>
+                        <svg class="btn__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                            <path d="M15.5 10H4.5M4.5 10L9.25 5.25M4.5 10L9.25 14.75" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <button type="button" id="event-next" class="btn btn--primary btn--icon-only" aria-label="Slide berikutnya">
+                        <svg class="btn__icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                            <path d="M4.5 10H15.5M15.5 10L10.75 5.25M15.5 10L10.75 14.75" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                </div>
             </div>
 
-            <div class="event-body js-scroll-reveal">
-                @foreach ($event['about_paragraphs'] as $paragraph)
-                    <p class="body-copy">{{ $paragraph }}</p>
-                @endforeach
+            <div id="event-slider" class="event-slider-viewport" role="region" aria-roledescription="carousel" aria-label="Tentang Event">
+                <div id="event-slider-track" class="event-slider-track">
+                    {{-- Slide 01 --}}
+                    <article class="event-slide event-slide--light" data-slide-index="0">
+                        <div class="grid-golden-reverse">
+                            <div>
+                                <h2 class="heading-title js-split-scroll">Tentang Event</h2>
+                            </div>
 
-                <dl class="spec-list">
-                    <div class="spec-row">
-                        <dt>Tanggal</dt>
-                        <dd>{{ $event['date'] }}</dd>
-                    </div>
-                    <div class="spec-row">
-                        <dt>Lokasi</dt>
-                        <dd>{{ $event['location'] }}</dd>
-                    </div>
-                    <div class="spec-row">
-                        <dt>Kategori</dt>
-                        <dd>{{ $event['category'] }}</dd>
-                    </div>
-                </dl>
+                            <div class="event-body">
+                                @foreach ($event['about_paragraphs'] as $paragraph)
+                                    <p class="body-copy js-split-scroll">{{ $paragraph }}</p>
+                                @endforeach
+
+                                <dl class="spec-list">
+                                    <div class="spec-row">
+                                        <dt>Tanggal</dt>
+                                        <dd>{{ $event['date'] }}</dd>
+                                    </div>
+                                    <div class="spec-row">
+                                        <dt>Lokasi</dt>
+                                        <dd>{{ $event['location'] }}</dd>
+                                    </div>
+                                    <div class="spec-row">
+                                        <dt>Kategori</dt>
+                                        <dd>{{ $event['category'] }}</dd>
+                                    </div>
+                                </dl>
+                            </div>
+                        </div>
+                    </article>
+
+                    {{-- Slide 02 (Drone Aerial Background) --}}
+                    <article class="event-slide event-slide--aerial" data-slide-index="1">
+                        <img
+                            src="{{ asset('images/merapi-aerial.jpg') }}"
+                            alt="Puncak Gunung Merapi"
+                            class="event-slide__bg js-slide-bg"
+                            draggable="false"
+                        >
+                        <div class="event-slide__scrim" aria-hidden="true"></div>
+
+                        <div class="event-slide__content grid-golden-reverse">
+                            <div>
+                                <h2 class="heading-title js-split-slide2">Medan 10K</h2>
+                            </div>
+
+                            <div class="event-body">
+                                <p class="body-copy js-split-slide2">{{ $event['hero_copy'] }}</p>
+
+                                <dl class="spec-list">
+                                    <div class="spec-row">
+                                        <dt>Jarak</dt>
+                                        <dd>{{ $event['distance_km'] }}</dd>
+                                    </div>
+                                    <div class="spec-row">
+                                        <dt>Elevasi</dt>
+                                        <dd>{{ $event['elevation_gain'] }}</dd>
+                                    </div>
+                                    <div class="spec-row">
+                                        <dt>Puncak</dt>
+                                        <dd>1375 M</dd>
+                                    </div>
+                                    <div class="spec-row">
+                                        <dt>Batas Waktu</dt>
+                                        <dd>{{ $event['cut_off_time'] }}</dd>
+                                    </div>
+                                </dl>
+                            </div>
+                        </div>
+                    </article>
+                </div>
             </div>
         </div>
     </section>
 
-    {{-- INTERACTIVE 3D MAP: Golden Ratio 61.8% / 38.2% --}}
+    {{-- INTERACTIVE 3D MAP: Dynamic Morphing Scroll Transition + Golden Ratio 61.8% / 38.2% --}}
     <section id="map" class="section-band section-map">
         <div class="container-golden">
-            <div class="map-head js-scroll-reveal">
+            <div class="map-head js-map-head">
                 <h2 class="heading-title">Peta Rute 10K</h2>
 
                 <div class="map-controls">
@@ -121,18 +187,18 @@
                 </div>
             </div>
 
-            <div class="grid-golden map-layout js-scroll-reveal">
-                <div class="map-stage">
+            <div class="grid-golden map-layout">
+                <div class="map-stage js-map-morph">
                     <div id="merapi-map" class="map-canvas" role="region" aria-label="Peta 3D Rute Merapi 10K"></div>
 
-                    <div class="map-hud" aria-live="polite">
+                    <div class="map-hud js-map-hud" aria-live="polite">
                         <span id="hud-distance">0.0 KM</span>
                         <span class="hud-sep">/</span>
                         <span id="hud-elevation">895 M</span>
                     </div>
                 </div>
 
-                <aside class="checkpoint-panel" aria-label="Daftar Checkpoint">
+                <aside class="checkpoint-panel js-map-panel" aria-label="Daftar Checkpoint">
                     <div class="checkpoint-list" id="checkpoint-list">
                         @foreach ($route['checkpoints'] as $index => $cp)
                             <button

@@ -1,0 +1,12 @@
+[build]
+  publish = "dist"
+
+[[redirects]]
+  from = "/api/route-10k"
+  to = "/api/route-10k.json"
+  status = 200
+
+[[headers]]
+  for = "/build/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
