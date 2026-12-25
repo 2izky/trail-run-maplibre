@@ -4,7 +4,7 @@
     "src": "node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs"
   },
   "resources/css/app.css": {
-    "file": "assets/app-BQSBJJuZ.css",
+    "file": "assets/app-YhXGGkeA.css",
     "name": "app",
     "names": [
       "app.css"
@@ -13,7 +13,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BWDxw_Yl.js",
+    "file": "assets/app-Bm09nsFZ.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

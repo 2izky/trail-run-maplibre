@@ -23,9 +23,17 @@
 </header>
 
 <main id="top">
-    {{-- HERO: Golden Ratio 61.8% / 38.2% --}}
+    {{-- HERO: Full-Bleed Dimmed Mountain Background + Golden Ratio 61.8% Copy Column --}}
     <section class="section-hero">
-        <div class="container-golden grid-golden items-end">
+        <img
+            src="{{ asset('images/merapi-hero-bg.webp') }}"
+            alt="Gunung Merapi"
+            class="hero-bg js-hero-bg"
+            fetchpriority="high"
+        >
+        <div class="hero-scrim" aria-hidden="true"></div>
+
+        <div class="container-golden hero-inner">
             <div class="hero-copy">
                 <h1 class="display-title js-hero-reveal">{{ $event['name'] }}</h1>
 
@@ -41,27 +49,9 @@
                         </svg>
                     </a>
 
-                    <a href="#event" class="btn btn--outline" data-scroll-to="#event">
+                    <a href="#event" class="btn btn--outline btn--outline-light" data-scroll-to="#event">
                         <span>Tentang Event</span>
                     </a>
-                </div>
-            </div>
-
-            <div class="hero-visual js-hero-visual" aria-hidden="true">
-                <div class="contour-plate">
-                    <svg class="contour-svg" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <circle class="js-arc" cx="0" cy="400" r="392" fill="#C5E094" />
-                        <circle class="js-arc" cx="0" cy="400" r="316" fill="#7BA64A" />
-                        <circle class="js-arc" cx="0" cy="400" r="242" fill="#5A8432" />
-                        <circle class="js-arc" cx="0" cy="400" r="168" fill="#468129" />
-                        <circle class="js-arc" cx="0" cy="400" r="98" fill="#5B906B" />
-                    </svg>
-
-                    <div class="hero-metrics">
-                        <span class="metric-pill">{{ $event['distance_km'] }}</span>
-                        <span class="metric-pill">{{ $event['elevation_gain'] }}</span>
-                        <span class="metric-pill">{{ $event['cut_off_time'] }}</span>
-                    </div>
                 </div>
             </div>
         </div>

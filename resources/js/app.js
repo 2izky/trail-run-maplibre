@@ -213,35 +213,24 @@ function initEventSwipeSlider({ replaySlide1, replaySlide2 }) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Hero entrance choreography (clean Swiss motion)
+    // 1. Hero entrance choreography (dimmed mountain backdrop + crisp Swiss type)
     const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
     heroTl
-        .from('.js-hero-reveal', {
-            y: 28,
-            opacity: 0,
-            duration: 0.78,
-            stagger: 0.1,
+        .from('.js-hero-bg', {
+            scale: 1.07,
+            duration: 1.25,
+            ease: 'power2.out',
         })
         .from(
-            '.js-hero-visual',
+            '.js-hero-reveal',
             {
+                y: 28,
                 opacity: 0,
-                scale: 0.96,
-                duration: 0.85,
+                duration: 0.78,
+                stagger: 0.1,
             },
-            '-=0.55'
-        )
-        .from(
-            '.js-arc',
-            {
-                scale: 0.72,
-                transformOrigin: '0% 100%',
-                duration: 0.95,
-                stagger: 0.07,
-                ease: 'power2.out',
-            },
-            '-=0.72'
+            '-=0.95'
         );
 
     // 2. Scroll reveals for standard bands
