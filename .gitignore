@@ -19,7 +19,6 @@
 /public/hot
 /public/storage
 /.netlify
-/dist
 /storage/*.key
 /storage/pail
 /vendor

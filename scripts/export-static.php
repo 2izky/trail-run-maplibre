@@ -15,6 +15,8 @@ $app->make(Kernel::class)->bootstrap();
 $distDir = $root . '/dist';
 $buildSrc = $root . '/public/build';
 $buildDst = $distDir . '/build';
+$imagesSrc = $root . '/public/images';
+$imagesDst = $distDir . '/images';
 $apiDir = $distDir . '/api';
 
 if (!is_dir($distDir)) {
@@ -28,10 +30,11 @@ if (!is_dir($apiDir)) {
 $controller = $app->make(TrailRunController::class);
 $html = $controller->index()->render();
 
-// Ensure Vite asset URLs are root-relative for static hosting
+// Ensure Vite and public asset URLs are root-relative for static hosting
 $appUrl = rtrim((string) config('app.url', ''), '/');
 if ($appUrl !== '') {
     $html = str_replace($appUrl . '/build/', '/build/', $html);
+    $html = str_replace($appUrl . '/images/', '/images/', $html);
 }
 
 file_put_contents($distDir . '/index.html', $html);
@@ -69,6 +72,10 @@ function copyDirectory(string $src, string $dst): void
 }
 
 copyDirectory($buildSrc, $buildDst);
+
+if (is_dir($imagesSrc)) {
+    copyDirectory($imagesSrc, $imagesDst);
+}
 
 foreach (['favicon.ico', 'robots.txt'] as $staticFile) {
     $from = $root . '/public/' . $staticFile;
