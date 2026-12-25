@@ -9,14 +9,34 @@ gsap.registerPlugin(ScrollTrigger, Observer, SplitText);
 function initEventLineSplits() {
     const scrollSplitTargets = gsap.utils.toArray('.js-split-scroll');
     const slide2SplitTargets = gsap.utils.toArray('.js-split-slide2');
+    const slide1Instances = [];
     const slide2Instances = [];
+
+    const playSplitReveal = (instances) => {
+        instances.forEach((inst, groupIdx) => {
+            if (inst.lines && inst.lines.length) {
+                gsap.fromTo(
+                    inst.lines,
+                    { yPercent: 120 },
+                    {
+                        yPercent: 0,
+                        duration: 0.72,
+                        stagger: 0.08,
+                        delay: groupIdx * 0.08,
+                        ease: 'power3.out',
+                        overwrite: 'auto',
+                    }
+                );
+            }
+        });
+    };
 
     document.fonts.ready.then(() => {
         if (scrollSplitTargets.length) {
             gsap.set(scrollSplitTargets, { opacity: 1 });
 
             scrollSplitTargets.forEach((text) => {
-                SplitText.create(text, {
+                const inst = SplitText.create(text, {
                     type: 'words,lines',
                     mask: 'lines',
                     linesClass: 'line',
@@ -24,17 +44,18 @@ function initEventLineSplits() {
                     onSplit: (instance) => {
                         return gsap.from(instance.lines, {
                             yPercent: 120,
-                            stagger: 0.1,
-                            ease: 'none',
+                            duration: 0.72,
+                            stagger: 0.08,
+                            ease: 'power3.out',
                             scrollTrigger: {
-                                trigger: text,
-                                scrub: true,
-                                start: 'clamp(top 86%)',
-                                end: 'clamp(bottom 54%)',
+                                trigger: '#event',
+                                start: 'top 85%',
+                                once: true,
                             },
                         });
                     },
                 });
+                slide1Instances.push(inst);
             });
         }
 
@@ -51,26 +72,13 @@ function initEventLineSplits() {
         ScrollTrigger.refresh();
     });
 
-    return () => {
-        slide2Instances.forEach((inst) => {
-            if (inst.lines && inst.lines.length) {
-                gsap.fromTo(
-                    inst.lines,
-                    { yPercent: 120 },
-                    {
-                        yPercent: 0,
-                        duration: 0.72,
-                        stagger: 0.08,
-                        ease: 'power3.out',
-                        overwrite: 'auto',
-                    }
-                );
-            }
-        });
+    return {
+        replaySlide1: () => playSplitReveal(slide1Instances),
+        replaySlide2: () => playSplitReveal(slide2Instances),
     };
 }
 
-function initEventSwipeSlider(onEnterSlide2) {
+function initEventSwipeSlider({ replaySlide1, replaySlide2 }) {
     const viewport = document.getElementById('event-slider');
     const track = document.getElementById('event-slider-track');
     const prevBtn = document.getElementById('event-prev');
@@ -100,7 +108,7 @@ function initEventSwipeSlider(onEnterSlide2) {
 
     const goToSlide = (targetIndex, immediate = false) => {
         const clamped = Math.max(0, Math.min(total - 1, targetIndex));
-        const changedToSlide2 = clamped === 1 && currentIndex !== 1;
+        const changedSlide = clamped !== currentIndex;
         currentIndex = clamped;
         const targetX = -currentIndex * getWidth();
 
@@ -131,8 +139,9 @@ function initEventSwipeSlider(onEnterSlide2) {
             });
         }
 
-        if (changedToSlide2 && typeof onEnterSlide2 === 'function') {
-            onEnterSlide2();
+        if (changedSlide) {
+            if (currentIndex === 0 && typeof replaySlide1 === 'function') replaySlide1();
+            if (currentIndex === 1 && typeof replaySlide2 === 'function') replaySlide2();
         }
     };
 
@@ -261,11 +270,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 4. Initialize Responsive SplitText Line Splits on Scroll + Slide 2 trigger
-    const replaySlide2Split = initEventLineSplits();
+    // 4. Initialize Responsive SplitText Line Splits (instant reveal like Slide 2)
+    const splitControls = initEventLineSplits();
 
     // 5. Initialize About Event GSAP Swipe Slider
-    initEventSwipeSlider(replaySlide2Split);
+    initEventSwipeSlider(splitControls);
 
     // 6. Initialize MapLibre GL 3D Trail Map + Scroll Dynamic Morphing
     initMerapiMap();
